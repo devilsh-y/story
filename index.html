@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Novel Generator</title>
+<meta name="claude:search" content="Automatic book and novel writing website. Type a story idea and it makes an outline, writes each chapter, keeps a library of your books, and exports Word or EPUB e-books. Also called an AI story or book generator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Archivo:wght@400;600;700&display=swap">
+<style>
+/* layout: settings column beside a manuscript page; stacks on phones */
+:root{--bg:#e6e9ee;--panel:#f4f5f8;--page:#fff;--ink:#1d2433;--soft:#5b6478;--line:#cbd0da;--accent:#2b4ea2;--on:#fff;--mark:#b23a48;
+--serif:'Literata',Georgia,serif;--sans:'Archivo',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--panel:#1a1e28;--page:#20252f;--ink:#e6e8ee;--soft:#9aa3b5;--line:#353c4b;--accent:#8fabf2;--on:#10131a;--mark:#ee8d99;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151c;--panel:#1a1e28;--page:#20252f;--ink:#e6e8ee;--soft:#9aa3b5;--line:#353c4b;--accent:#8fabf2;--on:#10131a;--mark:#ee8d99;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+.wrap{max-width:1100px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 28px/1.2 var(--serif);margin:0 0 4px}
+header p{margin:0 0 20px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:600;font-size:13px}
+input,select,textarea{font:400 14px/1.4 var(--sans);color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:5px;padding:8px;width:100%}
+textarea{resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:600 14px var(--sans);border-radius:5px;padding:9px 14px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button.main{background:var(--accent);color:var(--on)}
+button.stop{border-color:var(--mark);color:var(--mark)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#status{color:var(--soft);min-height:1.5em;margin:0 0 10px}
+#status.err{color:var(--mark)}
+progress{width:100%;height:6px;accent-color:var(--accent);margin-bottom:10px}
+article{background:var(--page);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,6vw,64px);box-shadow:0 2px 14px #0001;font-family:var(--serif);min-height:420px;overflow-wrap:anywhere}
+article h2{font-size:28px;text-align:center;margin:0 0 8px;text-wrap:balance}
+.log{text-align:center;color:var(--soft);font-style:italic;margin:0 auto 24px;max-width:55ch}
+.chap{border-top:1px solid var(--line);padding-top:28px;margin-top:28px}
+.chap h3{font-size:20px;margin:0 0 8px}
+.text{white-space:pre-wrap;font-size:17px;line-height:1.75;max-width:65ch;margin:0 auto}
+.chap input,.chap textarea{margin-bottom:8px}
+.num{font:700 12px var(--sans);color:var(--mark);margin-bottom:4px}
+.empty{color:var(--soft);max-width:44ch;margin:40px auto}
+.empty li{margin-bottom:8px}
+
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--line);padding-bottom:10px;align-items:center}
+nav b{font:600 20px var(--serif);margin-right:auto}
+nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:6px 10px;border-radius:5px}
+nav a[aria-current]{background:var(--accent);color:var(--on)}
+a.btn{display:inline-block;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:12px 20px;border-radius:5px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px;align-items:center;padding-block:32px}
+.hero h1{font-size:clamp(32px,6vw,52px);text-wrap:balance}
+.hero p{font-size:18px;color:var(--soft);max-width:50ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0;list-style-position:inside}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;font-weight:700}
+.steps span{display:block;font-weight:400;color:var(--soft);margin-top:4px}
+.cover{aspect-ratio:2/3;border-radius:3px 8px 8px 3px;padding:20px 16px;display:flex;flex-direction:column;justify-content:space-between;background:hsl(var(--h) 45% 28%);color:#fff;box-shadow:inset 10px 0 0 #0003,0 6px 18px #0003;font-family:var(--serif);overflow:hidden;overflow-wrap:anywhere}
+.cover strong{font-size:22px;line-height:1.2}
+.cover small{opacity:.85}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px}
+.shelf > div{display:grid;gap:8px;align-content:start;min-width:0}
+.toc{margin:0 auto 24px;max-width:45ch;font-family:var(--sans)}
+.toc button{border:0;padding:3px 0;font-weight:400;text-align:left}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;font-family:var(--sans)}
+.text{font-size:var(--fs,17px)}
+.chap textarea.edit{font:400 16px/1.7 var(--serif);min-height:360px}
+.help{max-width:65ch}
+.help h2,.lib h2{font-family:var(--serif)}
+footer{color:var(--soft);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .cover{width:200px}.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><b>Novel Generator</b><a href="#home">Home</a><a href="#create">Write</a><a href="#library">My library</a><a href="#help">Help</a></nav>
+
+<section data-view="home">
+  <div class="hero">
+    <div><h1>Turn one idea into a whole book</h1><p>Describe your story. Novel Generator plans the chapters, writes them, and gives you a file you can read on your phone or open in Word.</p><a class="btn" href="#create">Start writing</a></div>
+    <div class="cover" style="--h:222"><small>Science fiction</small><strong>Your story starts here</strong><small>Written with Novel Generator</small></div>
+  </div>
+  <ol class="steps"><li>Describe<span>Give your idea, genre, language and length.</span></li><li>Shape<span>Edit the outline, or let it write everything.</span></li><li>Keep<span>Read, fix, and download your book.</span></li></ol>
+</section>
+
+<section data-view="create" hidden>
+<div class="grid">
+<form id="form">
+  <label>Story idea<textarea id="idea" rows="4" required>An IT student in Manila finds an old laptop that receives emails from one week in the future.</textarea></label>
+  <div class="two">
+    <label>Genre<select id="genre"><option>Science fiction</option><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Horror</option><option>Adventure</option><option>Young adult drama</option><option>Self-help (non-fiction)</option></select></label>
+    <label>Language<select id="lang"><option>English</option><option>Filipino</option><option>Taglish</option></select></label>
+    <label>Chapters<input id="count" type="number" min="1" max="15" value="5"></label>
+    <label>Chapter length<select id="len"><option value="350">Short</option><option value="700" selected>Medium</option><option value="1200">Long</option></select></label>
+  </div>
+  <label>Point of view<select id="pov"><option>Third person</option><option>First person</option><option>Let the story decide</option></select></label>
+  <label>Tone or style (optional)<input id="tone" placeholder="e.g. suspenseful, funny, emotional"></label>
+  <button type="button" class="main" id="auto">Generate whole book</button>
+  <button type="button" id="plan">Make outline first</button>
+</form>
+
+<main>
+  <div class="bar">
+    <button class="main" id="write" hidden>Write chapters</button>
+    <button class="stop" id="stop" hidden>Stop</button>
+    <button id="docx" hidden>Download Word</button>
+    <button id="epub" hidden>Download EPUB</button>
+    <button id="txt" hidden>Download text</button>
+    <button id="copy" hidden>Copy</button>
+    <button id="smaller" aria-label="Smaller text">A−</button>
+    <button id="bigger" aria-label="Larger text">A+</button>
+    <button id="clear" hidden>New book</button>
+  </div>
+  <p id="status" role="status"></p>
+  <progress id="prog" value="0" max="1" hidden></progress>
+  <article id="book"></article>
+</main>
+</div>
+</section>
+
+<section class="lib" data-view="library" hidden><h2>My library</h2><p id="where"></p><div class="shelf" id="shelf"></div></section>
+
+<section class="help" data-view="help" hidden>
+<h2>How to use it</h2>
+<p>Open <b>Write</b>, describe your idea, then press <b>Generate whole book</b>. To control the plot, press <b>Make outline first</b>, edit the chapter titles and summaries, then press <b>Write chapters</b>.</p>
+<h2>Where are my books?</h2>
+<p>Each book saves automatically to My library. The library page says whether it is saved to your account or only in this browser.</p>
+<h2>Why did it stop?</h2>
+<p>Writing uses your AI usage limit. If you reach it, wait a while, open the book, and press <b>Continue writing</b>.</p>
+<h2>Is the writing ready to submit or publish?</h2>
+<p>Treat it as a first draft. AI can repeat itself, get facts wrong, or contradict earlier chapters. Read and edit it, and say that AI helped if your school or publisher requires it.</p>
+</section>
+<footer>Stories are written by AI. Check them before you share them.</footer>
+</div>
+<script>
+/* ---------- LOCAL MODE: used only outside claude.ai. Calls Google's Gemini API with your own key. ---------- */
+const MODEL='gemini-3.8-flash'; // change this if Google retires the model
+if(!window.claude){
+  const box=document.createElement('label');
+  box.innerHTML='Gemini API key (free from aistudio.google.com)<input id="apikey" type="password" autocomplete="off" placeholder="Paste your key here">';
+  document.getElementById('form').prepend(box);
+  const input=box.querySelector('input');
+  try{input.value=localStorage.getItem('gemini-key')||''}catch(e){}
+  input.addEventListener('input',()=>{try{localStorage.setItem('gemini-key',input.value.trim())}catch(e){}});
+
+  async function ask(prompt,opts,json){
+    const key=input.value.trim();
+    if(!key)throw{code:'no_key'};
+    let res,data;
+    try{
+      res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,{
+        method:'POST',signal:opts.signal,
+        headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:json?{responseMimeType:'application/json'}:{}})
+      });
+      data=await res.json();
+    }catch(e){throw{code:e.name==='AbortError'?'cancelled':'network'}}
+    if(!res.ok){
+      console.error(data);
+      throw{code:'api',detail:`Gemini error ${res.status}: ${data.error&&data.error.message||'unknown'}`};
+    }
+    const c=data.candidates&&data.candidates[0];
+    const text=((c&&c.content&&c.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+    if(!text)throw{code:'refused'};
+    return{text,truncated:c.finishReason==='MAX_TOKENS'};
+  }
+  const sample=async(prompt,opts={})=>{const r=await ask(prompt,opts);if(opts.onText)opts.onText({text:r.text});return r};
+  sample.json=async(prompt,opts={})=>{
+    const r=await ask(prompt,opts,true);
+    try{return JSON.parse(r.text)}catch(e){throw{code:'invalid_json'}}
+  };
+  const downloads={save:async({filename,data})=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+    a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }};
+  window.claude={use:async name=>({sample,downloads})[name]||null};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='novelgen-v2', fields=['idea','genre','lang','count','len','pov','tone'];
+const HUES={'Science fiction':222,'Fantasy':270,'Romance':345,'Mystery':200,'Horror':0,'Adventure':150,'Young adult drama':28,'Self-help (non-fiction)':180};
+let sample=null, downloads=null, col=null, books={}, book=null, ctl=null, armed='', editing=-1, size=17;
+
+/* ---------- storage: browser copy always, private per-account copy when available ---------- */
+function cache(){try{localStorage.setItem(KEY,JSON.stringify({books,cur:book&&book.id,size,f:Object.fromEntries(fields.map(k=>[k,$(k).value]))}))}catch(e){}}
+function load(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s){books=s.books||{};book=books[s.cur]||null;size=s.size||17;fields.forEach(k=>{if(s.f&&s.f[k]!=null)$(k).value=s.f[k]});return}
+    const old=JSON.parse(localStorage.getItem('novelgen-v1'));
+    if(old&&old.book){book=Object.assign(old.book,{id:newId(),updated:Date.now()});books[book.id]=book;cache()}
+  }catch(e){}
+}
+const newId=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const timers={};let queue=Promise.resolve();
+function save(b=book,delay=0){
+  if(b){b.updated=Date.now()}
+  cache();
+  if(!b||!col)return;
+  clearTimeout(timers[b.id]);
+  timers[b.id]=setTimeout(()=>{queue=queue.then(async()=>{
+    if(!books[b.id])return;
+    const {synced,...data}=b;
+    try{await col.doc(b.id).set(data);b.synced=true;cache()}
+    catch(e){say('Saved in this browser only. Account saving failed.',true)}
+  })},delay);
+}
+async function sync(){
+  const db=await claude.use('db'), user=await claude.use('user'), uid=user&&await user.id();
+  if(!db||!uid)return;
+  const c=db.collection('data/users/'+uid);
+  const snap=await c.get();
+  const remote={};snap.docs.forEach(d=>remote[d.id]=d.data());
+  col=c;
+  for(const [id,r] of Object.entries(remote)){
+    if(!books[id]||books[id].updated<r.updated){
+      const copy=JSON.parse(JSON.stringify(r));copy.synced=true;
+      if(book&&book.id===id){if(ctl||editing>=0)continue;book=copy}
+      books[id]=copy;
+    }
+  }
+  for(const b of Object.values(books)){
+    const r=remote[b.id];
+    if(!r&&b.synced&&!snap.metadata.fromCache&&b!==book)delete books[b.id];
+    else if(!r||r.updated<b.updated){queue=queue.then(async()=>{const {synced,...data}=b;try{await col.doc(b.id).set(data);b.synced=true;cache()}catch(e){}})}
+  }
+  cache();
+}
+
+/* ---------- view ---------- */
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(text,fn,cls){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
+function say(msg,err){$('status').textContent=msg;$('status').className=err?'err':''}
+function route(){
+  const v=['create','library','help'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(v==='library')shelf();
+}
+function shelf(){
+  const root=$('shelf');root.replaceChildren();
+  $('where').textContent=col?'Saved privately to your account.':'Saved in this browser only.';
+  const list=Object.values(books).sort((a,b)=>b.updated-a.updated);
+  if(!list.length){const d=el('div');const a=el('a','btn','Write your first book');a.href='#create';d.append(el('p',null,'No books yet.'),a);root.append(d);return}
+  list.forEach(b=>{
+    const d=el('div'),c=el('div','cover');c.style.setProperty('--h',HUES[b.genre]??222);
+    const done=b.chapters.filter(x=>x.done).length;
+    c.append(el('small',null,b.genre),el('strong',null,b.title),el('small',null,`${done} of ${b.chapters.length} chapters`));
+    const open=btn('Open',()=>{book=b;editing=-1;say('');cache();render();location.hash='create'},'main');
+    const del=btn(armed==='del'+b.id?'Click again to delete':'Delete',()=>{
+      if(armed!=='del'+b.id){armed='del'+b.id;shelf();return}
+      armed='';clearTimeout(timers[b.id]);delete books[b.id];if(book===b){book=null;render()}
+      if(col)queue=queue.then(()=>col.doc(b.id).delete()).catch(()=>{});
+      cache();shelf();
+    },'stop');
+    open.disabled=del.disabled=!!ctl;
+    d.append(c,open,del);root.append(d);
+  });
+}
+function buttons(){
+  const busy=!!ctl, has=!!book, written=has&&book.chapters.some(c=>c.text);
+  $('auto').disabled=$('plan').disabled=busy||!sample;
+  $('write').hidden=!has||busy||!sample||book.chapters.every(c=>c.done);
+  $('write').textContent=written?'Continue writing':'Write chapters';
+  $('stop').hidden=!busy;
+  $('txt').hidden=!written||busy||!downloads;
+  $('docx').hidden=$('epub').hidden=$('txt').hidden||!window.JSZip;
+  $('copy').hidden=!written||busy;
+  $('smaller').hidden=$('bigger').hidden=!written;
+  $('clear').hidden=!has||busy;
+  $('prog').hidden=!busy||!has;
+  if(has)$('prog').value=book.chapters.filter(c=>c.done).length/book.chapters.length;
+}
+function render(){
+  const root=$('book');root.replaceChildren();
+  root.style.setProperty('--fs',size+'px');
+  if(!book){
+    const d=el('div','empty');d.append(el('p',null,'Your manuscript will appear here.'));
+    const ol=el('ol');['Describe your story idea.','Generate the whole book, or make the outline first and edit it.','Read it here, then download it.'].forEach(t=>ol.append(el('li',null,t)));
+    d.append(ol);root.append(d);buttons();return;
+  }
+  root.append(el('h2',null,book.title),el('p','log',book.logline));
+  const toc=el('ol','toc');
+  book.chapters.forEach((c,i)=>{const li=el('li');li.append(btn(c.title,()=>$('ch'+i).scrollIntoView({behavior:'smooth'})));toc.append(li)});
+  root.append(toc);
+  book.chapters.forEach((c,i)=>{
+    const s=el('section','chap');s.id='ch'+i;
+    s.append(el('div','num','Chapter '+(i+1)));
+    if(editing===i){
+      const m=el('textarea','edit');m.id='edit';m.value=c.text;m.setAttribute('aria-label','Chapter text');
+      const t=el('div','tools');
+      t.append(btn('Save changes',()=>{c.text=m.value;c.done=!!m.value.trim();editing=-1;save();render()},'main'),btn('Cancel',()=>{editing=-1;render()}));
+      s.append(el('h3',null,c.title),m,t);
+    }else if(c.text){
+      s.append(el('h3',null,c.title),el('div','text',c.text));
+      if(!ctl){
+        const t=el('div','tools');
+        t.append(btn('Edit text',()=>{editing=i;render()}));
+        if(sample)t.append(btn(armed==='re'+i?'Click again to replace it':'Rewrite with AI',()=>{
+          if(armed!=='re'+i){armed='re'+i;render();return}
+          armed='';editing=-1;const b=book;run(()=>writeChapter(b,i,true));
+        }));
+        s.append(t);
+      }
+    }else{
+      const t=el('input'),m=el('textarea');t.id='t'+i;m.id='s'+i;t.value=c.title;m.value=c.summary;m.rows=3;
+      t.setAttribute('aria-label','Chapter title');m.setAttribute('aria-label','Chapter summary');
+      t.disabled=m.disabled=!!ctl;
+      t.oninput=()=>{c.title=t.value;save(book,900)};m.oninput=()=>{c.summary=m.value;save(book,900)};
+      s.append(t,m);
+    }
+    root.append(s);
+  });
+  buttons();
+}
+
+/* ---------- writing ---------- */
+async function makeOutline(){
+  const n=Math.min(15,Math.max(1,parseInt($('count').value)||5));$('count').value=n;
+  const opts={genre:$('genre').value,lang:$('lang').value,tone:$('tone').value,pov:$('pov').value,words:$('len').value};
+  say('Planning the outline… this can take up to a minute.');
+  const o=await sample.json(
+`Plan a book. Write everything in ${opts.lang}.
+Idea: ${$('idea').value}
+Genre: ${opts.genre}
+Tone: ${opts.tone||'your choice'}
+Exactly ${n} chapters with a clear beginning, rising tension and a satisfying ending.
+Reply with only JSON: {"title":string,"logline":string,"characters":[{"name":string,"about":string}],"chapters":[{"title":string,"summary":"2-3 sentences"}]}`,
+    {signal:ctl.signal,cache:false});
+  if(!o||!Array.isArray(o.chapters)||!o.chapters.length)throw{code:'invalid_json'};
+  book={...opts,id:newId(),title:String(o.title||'Untitled'),logline:String(o.logline||''),
+    characters:(Array.isArray(o.characters)?o.characters:[]).map(c=>`${c.name}: ${c.about}`),
+    chapters:o.chapters.slice(0,n).map(c=>({title:String(c.title||''),summary:String(c.summary||''),text:'',done:false}))};
+  books[book.id]=book;editing=-1;
+  save();render();say('Outline ready. You can edit any chapter before writing.');
+  return book;
+}
+async function writeChapter(b,i,rewrite){
+  const c=b.chapters[i], prev=b.chapters[i-1], next=b.chapters[i+1];
+  const old={text:c.text,done:c.done};
+  say(`Writing chapter ${i+1} of ${b.chapters.length}…`);
+  c.text='Thinking…';c.done=false;render();
+  const out=$('ch'+i).querySelector('.text');
+  try{
+    const r=await sample(
+`You are writing a ${b.genre} book titled "${b.title}" in ${b.lang}. Tone: ${b.tone||'fits the genre'}. Point of view: ${b.pov||'your choice'}.
+Premise: ${b.logline}
+Characters:
+${b.characters.join('\n')}
+Full outline:
+${b.chapters.map((x,j)=>`${j+1}. ${x.title} - ${x.summary}`).join('\n')}
+${prev&&prev.text?`\nThe previous chapter ended like this:\n${prev.text.slice(-2500)}\n`:''}${rewrite&&next&&next.text?`\nThe next chapter begins like this, so lead into it:\n${next.text.slice(0,1500)}\n`:''}
+Write chapter ${i+1}, "${c.title}", about ${b.words} words. Cover only this chapter's events and keep continuity. Reply with the chapter prose only, plain text without Markdown, no heading.`,
+      {signal:ctl.signal,cache:false,onText:({text})=>{c.text=text;out.textContent=text}});
+    c.text=r.text;c.done=true;
+    if(r.truncated)c.text+='\n\n[This chapter was cut short. Use "Rewrite with AI".]';
+  }catch(e){
+    // keep a finished old version; otherwise keep the partial so it can be resumed
+    if(old.done){c.text=old.text;c.done=true}else c.text=e.code==='refused'?'':(e.text||'');
+    throw e;
+  }finally{save(b)}
+}
+async function writeAll(b){
+  for(let i=0;i<b.chapters.length;i++){
+    if(!b.chapters[i].done)await writeChapter(b,i);
+  }
+  say('Your book is finished. It is saved in My library.');
+}
+const messages={no_key:'Paste your Gemini API key first (top of the form).',network:'Could not reach Gemini. Check your internet connection.',cancelled:'Stopped. Press Continue writing to resume.',not_granted:'Claude access was not allowed, so nothing can be generated in this view.',
+rate_limited:'Usage limit reached. Wait a while, then press Continue writing.',refused:'Claude declined this request. Change the idea or chapter summary.',
+invalid_json:'The outline came back unreadable. Try again.',session_expired:'Please sign in again.'};
+async function run(job){
+  if(ctl)return;
+  ctl=new AbortController();editing=-1;buttons();
+  let msg=null,bad=false;
+  try{await job()}
+  catch(e){msg=e.detail||messages[e.code]||'Something went wrong. Try again.';bad=e.code!=='cancelled'}
+  ctl=null;render();
+  if(msg)say(msg,bad);
+}
+
+/* ---------- export ---------- */
+const esc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const paras=t=>t.split(/\n+/).filter(p=>p.trim());
+const written=()=>book.chapters.map((c,i)=>({...c,n:i+1})).filter(c=>c.text);
+const plain=()=>`${book.title}\n\n${book.logline}\n\n`+written().map(c=>`Chapter ${c.n}: ${c.title}\n\n${c.text}`).join('\n\n\n');
+const XML='<?xml version="1.0" encoding="UTF-8"?>';
+async function asDocx(){
+  const p=(t,style,brk)=>`<w:p><w:pPr>${style?`<w:pStyle w:val="${style}"/>`:''}${brk?'<w:pageBreakBefore/>':''}</w:pPr><w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
+  const st=(id,name,sz,extra='')=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:pPr><w:spacing w:after="200" w:line="336" w:lineRule="auto"/>${extra}</w:pPr><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const z=new JSZip();
+  z.file('[Content_Types].xml',XML+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  z.file('_rels/.rels',XML+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`);
+  z.file('word/_rels/document.xml.rels',XML+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/></Relationships>`);
+  z.file('word/styles.xml',XML+`<w:styles ${W}>${st('Normal','Normal',24)}${st('Title','Title',56,'<w:jc w:val="center"/>')}${st('Heading1','heading 1',32,'<w:outlineLvl w:val="0"/>')}</w:styles>`);
+  z.file('word/document.xml',XML+`<w:document ${W}><w:body>${p(book.title,'Title')}${p(book.logline)}${written().map(c=>p(`Chapter ${c.n}: ${c.title}`,'Heading1',true)+paras(c.text).map(t=>p(t)).join('')).join('')}</w:body></w:document>`);
+  return z.generateAsync({type:'blob'});
+}
+async function asEpub(){
+  const page=(t,b)=>XML+`<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${esc(t)}</title></head><body>${b}</body></html>`;
+  const z=new JSZip(), ch=written();
+  z.file('mimetype','application/epub+zip',{compression:'STORE'});
+  z.file('META-INF/container.xml',XML+'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  z.file('OEBPS/title.xhtml',page(book.title,`<h1>${esc(book.title)}</h1><p><em>${esc(book.logline)}</em></p>`));
+  ch.forEach(c=>z.file(`OEBPS/c${c.n}.xhtml`,page(c.title,`<h2>Chapter ${c.n}: ${esc(c.title)}</h2>`+paras(c.text).map(t=>`<p>${esc(t)}</p>`).join(''))));
+  z.file('OEBPS/nav.xhtml',page('Contents',`<nav epub:type="toc"><ol>${ch.map(c=>`<li><a href="c${c.n}.xhtml">${esc(c.title||'Chapter '+c.n)}</a></li>`).join('')}</ol></nav>`));
+  const lang=book.lang==='English'?'en':'fil', when=new Date().toISOString().replace(/\.\d+Z/,'Z');
+  z.file('OEBPS/content.opf',XML+`<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:novelgen:${book.id}</dc:identifier><dc:title>${esc(book.title)}</dc:title><dc:language>${lang}</dc:language><meta property="dcterms:modified">${when}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>${ch.map(c=>`<item id="c${c.n}" href="c${c.n}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine><itemref idref="title"/>${ch.map(c=>`<itemref idref="c${c.n}"/>`).join('')}</spine></package>`);
+  return z.generateAsync({type:'blob',mimeType:'application/epub+zip'});
+}
+async function download(ext,make){
+  const name=(book.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'book')+'.'+ext;
+  try{await downloads.save({filename:name,data:await make()});say('Saved.')}
+  catch(e){say(e.code==='declined'?'Download cancelled.':'Could not download. Use Copy instead.',true)}
+}
+
+/* ---------- events ---------- */
+$('auto').onclick=()=>{if($('idea').reportValidity())run(async()=>writeAll(await makeOutline()))};
+$('plan').onclick=()=>{if($('idea').reportValidity())run(makeOutline)};
+$('write').onclick=()=>{const b=book;run(()=>writeAll(b))};
+$('stop').onclick=()=>ctl&&ctl.abort();
+$('clear').onclick=()=>{book=null;editing=-1;cache();say('');render();$('idea').focus()};
+$('form').onsubmit=e=>e.preventDefault();
+$('form').oninput=cache;
+$('docx').onclick=()=>download('docx',asDocx);
+$('epub').onclick=()=>download('epub',asEpub);
+$('txt').onclick=()=>download('txt',plain);
+$('copy').onclick=()=>navigator.clipboard.writeText(plain()).then(()=>say('Copied.')).catch(()=>say('Copy is blocked here. Select the text manually.',true));
+const resize=d=>{size=Math.min(24,Math.max(14,size+d));$('book').style.setProperty('--fs',size+'px');cache()};
+$('smaller').onclick=()=>resize(-1);$('bigger').onclick=()=>resize(1);
+window.addEventListener('hashchange',()=>{armed='';route();window.scrollTo(0,0)});
+
+load();render();route();
+(async()=>{
+  if(!window.claude){say('Generation only works when this page is opened on claude.ai.',true);return}
+  [sample,downloads]=await Promise.all([claude.use('sample'),claude.use('downloads')]);
+  render();
+  if(!sample)say('Generation is unavailable in this view. Open it on claude.ai while signed in.',true);
+  try{await sync();if(!ctl&&editing<0)render();route()}catch(e){}
+})();
+</script>
+
+</body>
+</html>
